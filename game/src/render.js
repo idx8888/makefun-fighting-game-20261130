@@ -303,9 +303,15 @@ function drawProjectile(ctx, p) {
   ctx.fillStyle = glow;
   ctx.fillRect(p.x - p.radius * 3, p.y - p.radius * 3, p.radius * 6, p.radius * 6);
   ctx.globalAlpha = 1;
+  // A rolling body with a foam wake behind it, so the shot reads at a glance: a bright head,
+  // two trailing lobes shrinking away, and spray kicked up off the top of the lead lobe.
+  circle(ctx, p.x - p.dir * p.radius * 2.6, p.y + p.radius * 0.24, p.radius * 0.34, p.colour);
+  circle(ctx, p.x - p.dir * p.radius * 1.8, p.y + p.radius * 0.12, p.radius * 0.5, p.colour);
   circle(ctx, p.x - p.dir * p.radius * 1.1, p.y, p.radius * 0.55, p.colour);
   circle(ctx, p.x, p.y, p.radius * 0.8, p.colour);
   circle(ctx, p.x, p.y, p.radius * 0.42, p.core);
+  circle(ctx, p.x - p.dir * p.radius * 0.4, p.y - p.radius * 0.78, p.radius * 0.22, p.core);
+  circle(ctx, p.x - p.dir * p.radius * 1.5, p.y - p.radius * 0.55, p.radius * 0.15, p.core);
 }
 
 function drawEffects(ctx, effects) {
@@ -392,6 +398,41 @@ function drawBar(ctx, match, i) {
   for (let pip = 0; pip < 2; pip += 1) {
     const px = i === 0 ? x + 12 + pip * 19 : x + w - 12 - pip * 19;
     circle(ctx, px, y + h + 10, 6, pip < f.wins ? p.accent : 'rgba(255,255,255,0.16)');
+  }
+}
+
+/**
+ * The versus cards of the round intro: one panel per fighter naming all five of their moves
+ * with the numbers that make the match-up — reach in pixels, damage, and startup in frames —
+ * so the duel about to start can be read at a glance: SABLE's needle is fast and short,
+ * BORUN's anchor is slow, long and launches, and each special crosses the whole pier.
+ */
+function drawVersusCards(ctx, match) {
+  for (let i = 0; i < 2; i += 1) {
+    const f = match.world.fighters[i];
+    const p = f.def.palette;
+    const w = 296;
+    const h = 128;
+    const x = i === 0 ? 16 : W - 16 - w;
+    const y = 318;
+    ctx.fillStyle = 'rgba(10,8,20,0.78)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = p.main;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    const align = i === 0 ? 'left' : 'right';
+    const tx = i === 0 ? x + 12 : x + w - 12;
+    text(ctx, `${f.def.name} — ${f.def.title}`, tx, y + 17, 14.5, p.accent, align);
+    const rows = [
+      ['light', 'LIGHT'], ['heavy', 'HEAVY'], ['low', 'LOW'], ['air', 'AIR'], ['special', 'SPECIAL'],
+    ];
+    rows.forEach(([key, label], r) => {
+      const mv = f.def.moves[key];
+      const reach = key === 'special' ? 'full pier' : `reach ${mv.reach}`;
+      const band = mv.band === 'mid' ? '' : ` · ${mv.band}`;
+      text(ctx, `${label}  ${mv.name} — ${reach} · ${mv.damage} dmg · ${mv.startup}f${band}`, tx, y + 38 + r * 16, 11.5, 'rgba(244,227,193,0.92)', align, 600);
+    });
+    text(ctx, i === 0 ? 'hold away to block · crouch to block low' : 'double-tap to dash · first to 2 rounds', tx, y + h - 9, 10.5, 'rgba(244,227,193,0.55)', align, 600);
   }
 }
 
@@ -501,6 +542,7 @@ export function drawMatch(ctx, match, dt) {
   }
   if (match.phase === 'title') drawTitle(ctx, match);
   if (match.phase === 'matchEnd') drawMatchEnd(ctx, match);
+  if (match.phase === 'intro') drawVersusCards(ctx, match);
   drawBanner(ctx, match);
   if (match.paused) {
     ctx.fillStyle = 'rgba(8,6,16,0.55)';

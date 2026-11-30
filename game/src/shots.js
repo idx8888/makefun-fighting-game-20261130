@@ -21,10 +21,17 @@ function run(match, driver, maxSteps, until) {
 
 const idle = () => [blankInput(), blankInput()];
 
-/** cover — the round about to begin: full bars, both fighters set, ROUND 1 on the banner. */
+/** cover — the round about to begin: the fighters walk in to a face-off at the pier's centre,
+ *  full bars, the versus cards up with every move's reach and frames, ROUND 1 on the banner. */
 function cover(match) {
   match.world.resetMatch();
-  run(match, idle, 20);
+  const walkIn = (world, i) => {
+    const a = blankInput();
+    const b = blankInput();
+    if (i < 15) { a.x = 1; b.x = -1; }
+    return [a, b];
+  };
+  run(match, walkIn, 22);
   match.phase = 'intro';
   match.phaseSteps = 20;
   match.timerSteps = 60 * 60;
@@ -82,7 +89,9 @@ function special(match) {
   run(match, driver, 420, (world) => {
     const p = world.projectiles[0];
     const sable = world.fighters[0];
-    return surged && p !== undefined && p.x < sable.x - 6 && sable.air > 90;
+    // Keep the frame at the read that matters: the surge at full size directly under a
+    // leaping SABLE, close enough that the wave and the jump fill the middle of the stage.
+    return surged && p !== undefined && Math.abs(p.x - sable.x) < 44 && sable.air > 64;
   });
   match.phase = 'fight';
   match.phaseSteps = 0;
